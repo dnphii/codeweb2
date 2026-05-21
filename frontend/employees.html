@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Danh sách nhân viên - Nova HR</title>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@400;500;600;700&display=swap">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <link rel="stylesheet" href="css/style.css">
+    <style>
+        /* --- CẢI TIẾN MÀU SẮC TỔNG THỂ DỊU MẮT --- */
+        body {
+            /* Đổi nền từ trắng sang gradient xám xanh dịu nhẹ */
+            background: linear-gradient(135deg, #f0f4f8 0%, #e2e8f0 100%); 
+        }
+
+        .main-layout {
+            /* Giữ nguyên cấu trúc nhưng làm thanh header trong suốt mượt hơn */
+            background: transparent;
+        }
+
+        .glass {
+            /* Làm nền thẻ trắng sáng và đổ bóng nổi bật lên trên nền xám */
+            background: #ffffff;
+            box-shadow: 0 10px 30px -5px rgba(0, 0, 0, 0.08); 
+            border: 1px solid rgba(255, 255, 255, 0.5);
+        }
+
+        /* --- CẢI TIẾN BẢNG DỮ LIỆU --- */
+        th {
+            background: #eef2ff !important; /* Xanh indigo nhạt cho Header */
+            color: #3730a3 !important;      /* Chữ xanh đậm chuyên nghiệp */
+            border-bottom: 2px solid #c7d2fe !important;
+        }
+
+        /* Hiệu ứng sọc dưa (Zebra) xen kẽ các dòng để dễ nhìn */
+        tbody tr:nth-child(even) {
+            background-color: #f8fafc;
+        }
+        
+        tbody tr:hover {
+            background-color: #f1f5f9; /* Hiệu ứng hover rõ hơn */
+        }
+
+        /* --- GIỮ NGUYÊN CÁC CHỨC NĂNG CŨ --- */
+        .table-actions { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; }
+        .search-box { position: relative; width: 320px; }
+        .search-box i { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--text-muted); pointer-events: none; }
+        .search-box input { 
+            width: 100%; padding: 10px 16px 10px 42px; 
+            border: 1px solid #cbd5e1; border-radius: 10px; 
+            font-size: 14px; transition: all 0.2s;
+            background: #ffffff;
+        }
+        .search-box input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-soft); outline: none; }
+
+        .row-actions { display: flex; gap: 8px; opacity: 0.5; transition: opacity 0.2s; }
+        tr:hover .row-actions { opacity: 1; }
+        .action-btn { width: 32px; height: 32px; border-radius: 8px; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: 0.2s; border: none; background: transparent; color: var(--text-muted); }
+        .action-btn:hover { background: var(--primary-soft); color: var(--primary); }
+        .action-btn.delete:hover { background: var(--danger-soft); color: var(--danger); }
+        
+        .no-result { text-align: center; padding: 40px; color: var(--text-muted); font-style: italic; }
+        td { vertical-align: middle; border-bottom: 1px solid #f1f5f9; }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <aside class="sidebar">
+            <div class="sidebar-logo">
+                <div class="logo-box">
+                    <i data-lucide="sparkles"></i>
+                </div>
+                <span class="logo-text outfit">Nova HR</span>
+            </div>
+            <nav class="nav-menu">
+                <a href="index.html" class="nav-item">
+                    <i data-lucide="layout-dashboard"></i>
+                    <span>Tổng quan</span>
+                </a>
+                <a href="employees.html" class="nav-item active">
+                    <i data-lucide="users"></i>
+                    <span>Nhân viên</span>
+                </a>
+                <a href="payroll.html" class="nav-item">
+                    <i data-lucide="banknote"></i>
+                    <span>Bảng lương</span>
+                </a>
+                <a href="#" class="nav-item" style="margin-top: auto; margin-bottom: 24px;" onclick="logout()">
+                    <i data-lucide="log-out"></i>
+                    <span>Đăng xuất</span>
+                </a>
+            </nav>
+        </aside>
+
+        <main class="main-layout">
+            <header class="header">
+                <h1 class="outfit" style="font-size: 24px;">Quản lý nhân viên</h1>
+                <div style="display: flex; align-items: center; gap: 12px;">
+                    <div style="width: 36px; height: 36px; border-radius: 50%; background: #6366f1; color: white; display: flex; align-items: center; justify-content: center; font-weight: bold; box-shadow: 0 4px 6px rgba(99,102,241,0.3);">AD</div>
+                    <span id="user-display" style="font-weight: 600; color: var(--text-main);">Admin</span>
+                </div>
+            </header>
+
+            <div class="page-content animate-fade">
+                <div class="table-actions">
+                    <div class="search-box">
+                        <i data-lucide="search" size="18"></i>
+                        <input type="text" id="search-input" placeholder="Tìm kiếm theo tên, chức vụ, phòng ban...">
+                    </div>
+                    <a href="add-employee.html" class="btn-primary" style="text-decoration: none; display: inline-flex; align-items: center; gap: 8px;">
+                        <i data-lucide="plus" size="18"></i> Thêm nhân viên
+                    </a>
+                </div>
+
+                <div class="glass table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Họ & Tên</th>
+                                <th>Chức vụ</th>
+                                <th>Phòng ban</th>
+                                <th>Mức lương</th>
+                                <th style="width: 100px; text-align: center;">Hành động</th>
+                            </tr>
+                        </thead>
+                        <tbody id="employee-list">
+                            </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="js/api.js"></script>
+    <script>
+        lucide.createIcons();
+
+        const currentUserStr = localStorage.getItem('currentUser');
+        if (!currentUserStr) window.location.href = 'login.html';
+        else document.getElementById('user-display').innerText = JSON.parse(currentUserStr).username;
+
+        function logout() {
+            localStorage.removeItem('currentUser');
+            window.location.href = 'login.html';
+        }
+
+        let allEmployees = [];
+
+        async function loadEmployees() {
+            const tableBody = document.getElementById('employee-list');
+            try {
+                allEmployees = await window.ApiService.getEmployees();
+                renderTable(allEmployees);
+            } catch (err) {
+                console.error(err);
+                tableBody.innerHTML = '<tr><td colspan="5" class="no-result">Lỗi kết nối Server</td></tr>';
+            }
+        }
+
+        function getInitials(name) {
+            if (!name) return 'NV';
+            const parts = name.trim().split(' ');
+            return parts[parts.length - 1].charAt(0).toUpperCase(); 
+        }
+
+        function getDeptStyle(deptName) {
+            if (!deptName) return 'background: #f1f5f9; color: #64748b;';
+            const name = deptName.toLowerCase();
+            if (name.includes('kỹ thuật') || name.includes('it')) return 'background: #eef2ff; color: #4f46e5;'; 
+            if (name.includes('sản phẩm')) return 'background: #ecfdf5; color: #10b981;'; 
+            if (name.includes('thiết kế')) return 'background: #fffbeb; color: #f59e0b;'; 
+            if (name.includes('nhân sự') || name.includes('hr')) return 'background: #fef2f2; color: #ef4444;'; 
+            if (name.includes('marketing')) return 'background: #fdf4ff; color: #d946ef;'; 
+            return 'background: #f3f4f6; color: #4b5563;'; 
+        }
+
+        function renderTable(data) {
+            const tableBody = document.getElementById('employee-list');
+            
+            if (data.length === 0) {
+                tableBody.innerHTML = '<tr><td colspan="5" class="no-result">Không tìm thấy nhân viên nào!</td></tr>';
+                return;
+            }
+
+            tableBody.innerHTML = data.map(emp => `
+                <tr>
+                    <td>
+                        <div style="display: flex; align-items: center; gap: 12px;">
+                            <div style="width: 38px; height: 38px; border-radius: 50%; background: #ffffff; border: 1px solid #cbd5e1; color: var(--primary); display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 14px; box-shadow: 0 2px 4px rgba(0,0,0,0.02);">
+                                ${getInitials(emp.name)}
+                            </div>
+                            <div>
+                                <div style="font-weight: 600; color: #1e293b;">${emp.name}</div>
+                                <div style="font-size: 13px; color: #64748b; margin-top: 2px;">${emp.email || 'Chưa có email'}</div>
+                            </div>
+                        </div>
+                    </td>
+                    <td style="font-weight: 500; color: #475569;">${emp.position}</td>
+                    <td>
+                        <span class="status-badge" style="${getDeptStyle(emp.department_name)} border-radius: 6px; padding: 4px 10px;">
+                            <div class="status-dot" style="background: currentColor;"></div> 
+                            ${emp.department_name || 'Chưa xếp'}
+                        </span>
+                    </td>
+                    <td style="font-weight: 600; color: #1e293b;">${Number(emp.salary).toLocaleString('vi-VN')} đ</td>
+                    <td>
+                        <div class="row-actions" style="justify-content: center;">
+                            <a href="edit-employee.html?id=${emp.id}" class="action-btn" title="Chỉnh sửa"><i data-lucide="edit-2" size="18"></i></a>
+                            <button class="action-btn delete" onclick="deleteEmp(${emp.id})" title="Xóa nhân viên"><i data-lucide="trash-2" size="18"></i></button>
+                        </div>
+                    </td>
+                </tr>
+            `).join('');
+            lucide.createIcons();
+        }
+
+        document.getElementById('search-input').addEventListener('input', function(e) {
+            const searchTerm = e.target.value.toLowerCase().trim(); 
+            const filteredEmployees = allEmployees.filter(emp => {
+                const nameMatch = emp.name && emp.name.toLowerCase().includes(searchTerm);
+                const positionMatch = emp.position && emp.position.toLowerCase().includes(searchTerm);
+                const departmentMatch = emp.department_name && emp.department_name.toLowerCase().includes(searchTerm);
+                return nameMatch || positionMatch || departmentMatch;
+            });
+            renderTable(filteredEmployees);
+        });
+
+        async function deleteEmp(id) {
+            if(confirm('Bạn có chắc muốn xóa nhân viên này? Dữ liệu sẽ không thể khôi phục.')) {
+                try {
+                    await window.ApiService.deleteEmployee(id);
+                    document.getElementById('search-input').value = '';
+                    loadEmployees(); 
+                } catch (error) {
+                    alert('Lỗi: Xóa thất bại. Vui lòng thử lại sau.');
+                }
+            }
+        }
+
+        window.onload = loadEmployees;
+    </script>
+</body>
+</html>

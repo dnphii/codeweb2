@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Đăng nhập - Nova HR</title>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@400;500;600;700&display=swap">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="auth-page">
+    <div class="login-card glass animate-fade">
+        <div style="text-align: center; margin-bottom: 32px;">
+            <div class="logo-box" style="margin: 0 auto 16px;">
+                <i data-lucide="layers"></i>
+            </div>
+            <h1 class="outfit" style="font-size: 28px; font-weight: 700;">Nova HR</h1>
+            <p style="color: var(--text-muted); margin-top: 8px;">Đăng nhập (Tài khoản: admin / admin123)</p>
+        </div>
+
+        <form id="login-form">
+            <div class="form-group">
+                <label>Tên đăng nhập</label>
+                <div style="position: relative;">
+                    <i data-lucide="user" size="18" style="position: absolute; left: 14px; top: 12px; color: var(--text-muted);"></i>
+                    <input type="text" id="username" placeholder="Nhập admin" style="padding-left: 44px;" required>
+                </div>
+            </div>
+            <div class="form-group">
+                <label>Mật khẩu</label>
+                <div style="position: relative;">
+                    <i data-lucide="lock" size="18" style="position: absolute; left: 14px; top: 12px; color: var(--text-muted);"></i>
+                    <input type="password" id="password" placeholder="••••••••" style="padding-left: 44px;" required>
+                </div>
+            </div>
+
+            <button type="submit" class="btn-primary" style="width: 100%; padding: 14px;">Đăng nhập ngay</button>
+        </form>
+    </div>
+
+    <script src="js/api.js"></script>
+    <script>
+        lucide.createIcons();
+        document.getElementById('login-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const username = document.getElementById('username').value;
+            const password = document.getElementById('password').value;
+
+            try {
+                const result = await window.ApiService.login(username, password);
+                localStorage.setItem('currentUser', JSON.stringify(result.user));
+                window.location.href = 'index.html';
+            } catch (error) {
+                alert(error.message);
+            }
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bảng lương - Nova HR</title>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@400;500;600;700&display=swap">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <script src="https://cdn.sheetjs.com/xlsx-latest/package/dist/xlsx.full.min.js"></script>
+    
+    <link rel="stylesheet" href="css/style.css">
+    <style>
+        /* --- MÀU NỀN TỔNG THỂ DỊU MẮT --- */
+        body { background: linear-gradient(135deg, #f0f4f8 0%, #e2e8f0 100%); }
+        .main-layout { background: transparent; }
+        .glass {
+            background: #ffffff;
+            box-shadow: 0 10px 30px -5px rgba(0, 0, 0, 0.08); 
+            border: 1px solid rgba(255, 255, 255, 0.5);
+        }
+
+        /* --- BẢNG DỮ LIỆU BẢNG LƯƠNG --- */
+        .table-container { padding: 24px; overflow-x: auto; }
+        .currency { font-family: 'Inter', monospace; font-weight: 500; text-align: right; }
+        
+        th { 
+            text-align: left; 
+            background: #eef2ff !important; 
+            color: #3730a3 !important; 
+            border-bottom: 2px solid #c7d2fe !important;
+            padding: 16px;
+        }
+        th.text-right { text-align: right; }
+        
+        tbody tr:nth-child(even) { background-color: #f8fafc; }
+        tbody tr:hover { background-color: #f1f5f9; }
+        td { padding: 16px; vertical-align: middle; border-bottom: 1px solid #f1f5f9; }
+
+        /* Tinh chỉnh màu sắc các con số */
+        .net-salary { color: #059669; font-weight: 700; font-size: 16px; } /* Xanh ngọc mượt */
+        .tax-deduction { color: #e11d48; font-size: 14px; font-weight: 500; } /* Đỏ hồng dịu */
+        .allowance { color: #d97706; font-size: 14px; font-weight: 500; } /* Cam đậm */
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <aside class="sidebar">
+            <div class="sidebar-logo">
+                <div class="logo-box">
+                    <i data-lucide="sparkles"></i>
+                </div>
+                <span class="logo-text outfit">Nova HR</span>
+            </div>
+            <nav class="nav-menu">
+                <a href="index.html" class="nav-item">
+                    <i data-lucide="layout-dashboard"></i>
+                    <span>Tổng quan</span>
+                </a>
+                <a href="employees.html" class="nav-item">
+                    <i data-lucide="users"></i>
+                    <span>Nhân viên</span>
+                </a>
+                <a href="payroll.html" class="nav-item active">
+                    <i data-lucide="banknote"></i>
+                    <span>Bảng lương</span>
+                </a>
+                <div style="margin-top: auto; padding-bottom: 24px;">
+                    <a href="#" class="nav-item" onclick="logout()">
+                        <i data-lucide="log-out"></i>
+                        <span>Đăng xuất</span>
+                    </a>
+                </div>
+            </nav>
+        </aside>
+
+        <main class="main-layout">
+            <header class="header">
+                <h1 class="outfit" style="font-size: 24px;">Bảng tính lương tháng này</h1>
+                <div style="display: flex; align-items: center; gap: 12px;">
+                    <button id="btn-export" class="btn-primary" style="padding: 8px 16px; background: #10b981; margin-right: 16px; box-shadow: 0 4px 6px rgba(16, 185, 129, 0.25);">
+                        <i data-lucide="download" style="width: 16px; display: inline-block; vertical-align: middle;"></i> Xuất Excel
+                    </button>
+                    
+                    <div style="width: 36px; height: 36px; border-radius: 50%; background: #6366f1; color: white; display: flex; align-items: center; justify-content: center; font-weight: bold; box-shadow: 0 4px 6px rgba(99,102,241,0.3);">AD</div>
+                    <span id="user-display" style="font-weight: 600; color: var(--text-main);">Admin</span>
+                </div>
+            </header>
+
+            <div class="page-content animate-fade">
+                <div class="glass table-container">
+                    <table style="width: 100%;">
+                        <thead>
+                            <tr>
+                                <th>Nhân viên</th>
+                                <th>Phòng ban</th>
+                                <th class="text-right">Lương cơ bản</th>
+                                <th class="text-right">Phụ cấp (10%)</th>
+                                <th class="text-right">Khấu trừ (5%)</th>
+                                <th class="text-right">Thực lãnh</th>
+                            </tr>
+                        </thead>
+                        <tbody id="payroll-list">
+                            </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="js/api.js"></script>
+    <script>
+        lucide.createIcons();
+
+        // 1. Kiểm tra đăng nhập
+        const currentUserStr = localStorage.getItem('currentUser');
+        if (!currentUserStr) window.location.href = 'login.html';
+        else document.getElementById('user-display').innerText = JSON.parse(currentUserStr).username;
+
+        function logout() {
+            localStorage.removeItem('currentUser');
+            window.location.href = 'login.html';
+        }
+
+        // 2. Định dạng tiền tệ
+        function formatVND(amount) {
+            return Number(amount).toLocaleString('vi-VN') + ' đ';
+        }
+
+        // 3. Lấy chữ cái đầu làm Avatar
+        function getInitials(name) {
+            if (!name) return 'NV';
+            const parts = name.trim().split(' ');
+            return parts[parts.length - 1].charAt(0).toUpperCase(); 
+        }
+
+        let currentPayrollData = [];
+
+        // 4. Render dữ liệu
+        async function loadPayroll() {
+            const tableBody = document.getElementById('payroll-list');
+            try {
+                currentPayrollData = await window.ApiService.getPayroll();
+                
+                if (currentPayrollData.length === 0) {
+                    tableBody.innerHTML = '<tr><td colspan="6" style="text-align:center; padding: 40px; color: #64748b; font-style: italic;">Chưa có dữ liệu lương.</td></tr>';
+                    return;
+                }
+
+                tableBody.innerHTML = currentPayrollData.map(emp => `
+                    <tr>
+                        <td>
+                            <div style="display: flex; align-items: center; gap: 12px;">
+                                <div style="width: 38px; height: 38px; border-radius: 50%; background: #ffffff; border: 1px solid #cbd5e1; color: var(--primary); display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 14px; box-shadow: 0 2px 4px rgba(0,0,0,0.02);">
+                                    ${getInitials(emp.name)}
+                                </div>
+                                <div>
+                                    <div style="font-weight: 600; color: #1e293b;">${emp.name}</div>
+                                    <div style="font-size: 13px; color: #64748b; margin-top: 2px;">${emp.position}</div>
+                                </div>
+                            </div>
+                        </td>
+                        <td style="font-weight: 500; color: #475569;">${emp.department_name || 'Chưa phân bổ'}</td>
+                        <td class="currency" style="color: #1e293b;">${formatVND(emp.baseSalary)}</td>
+                        <td class="currency allowance">+ ${formatVND(emp.allowance)}</td>
+                        <td class="currency tax-deduction">- ${formatVND(emp.tax)}</td>
+                        <td class="currency net-salary">${formatVND(emp.netSalary)}</td>
+                    </tr>
+                `).join('');
+            } catch (err) {
+                console.error(err);
+                tableBody.innerHTML = '<tr><td colspan="6" style="text-align:center; color: #ef4444;">Lỗi kết nối Server</td></tr>';
+            }
+        }
+
+        // 5. Tính năng xuất Excel
+        document.getElementById('btn-export').addEventListener('click', function() {
+            if (currentPayrollData.length === 0) {
+                alert("Không có dữ liệu để xuất Excel!");
+                return;
+            }
+
+            const excelData = currentPayrollData.map(emp => ({
+                "Mã NV": "NV" + String(emp.id).padStart(3, '0'),
+                "Họ và Tên": emp.name,
+                "Chức vụ": emp.position,
+                "Phòng ban": emp.department_name || "Chưa phân bổ",
+                "Lương cơ bản (VNĐ)": emp.baseSalary,
+                "Phụ cấp (VNĐ)": emp.allowance,
+                "Khấu trừ thuế (VNĐ)": emp.tax,
+                "Thực lãnh (VNĐ)": emp.netSalary
+            }));
+
+            const worksheet = XLSX.utils.json_to_sheet(excelData);
+            const workbook = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(workbook, worksheet, "Bảng Lương");
+
+            const today = new Date();
+            const filename = `Bang_Luong_Thang_${today.getMonth() + 1}_${today.getFullYear()}.xlsx`;
+            XLSX.writeFile(workbook, filename);
+        });
+
+        window.onload = loadPayroll;
+    </script>
+</body>
+</html>
